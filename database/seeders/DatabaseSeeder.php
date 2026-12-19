@@ -38,11 +38,10 @@ class DatabaseSeeder extends Seeder
             return;
         }
 
-        // Never a fixed password in the code: take it from .env or make a random one.
-        $configured = config('oneeku.seed_password');
-        $password = $configured ?: Str::password(16, symbols: false);
+        // Random and shown once, never a fixed password in the code.
+        $password = Str::password(16, symbols: false);
 
         User::create(['name' => $role->label(), 'email' => $email, 'password' => $password, 'role' => $role]);
-        $this->command->line("  {$email}  password: ".($configured ? '(SEED_PASSWORD di .env)' : $password));
+        $this->command->line("  {$email}  password: {$password}");
     }
 }

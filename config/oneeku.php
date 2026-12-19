@@ -3,9 +3,6 @@
 return [
     'user_agent' => 'anime-catalog/1.0',
 
-    // Password for accounts made by db:seed; a random one is printed when empty.
-    'seed_password' => env('SEED_PASSWORD'),
-
     'anilist_url' => 'https://graphql.anilist.co',
     'id_mapping_url' => 'https://arm.haglund.dev/api/v2/ids',
     'imdb_ratings_url' => 'https://datasets.imdbws.com/title.ratings.tsv.gz',

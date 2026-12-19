@@ -28,7 +28,7 @@ php artisan migrate --seed      # akun + katalog, password tampil di terminal
 composer run dev                # Laravel, Vite, dan penjadwal sekaligus
 ```
 
-Seeder membuat `superadmin@oneeku.test` dan `admin@oneeku.test`. Passwordnya acak, atau diambil dari `SEED_PASSWORD` di `.env`.
+Seeder membuat `superadmin@oneeku.test` dan `admin@oneeku.test`. Passwordnya acak dan hanya ditampilkan sekali di terminal.
 
 `composer run dev` (sama dengan `npm run dev`) memakai `concurrently`. Tekan Ctrl+C sekali untuk menghentikan semuanya.
 
@@ -60,15 +60,27 @@ Role baru: tambahkan case di `app/Enums/Role.php`, lalu atur haknya di policy.
 
 ## Production dengan Docker
 
-Docker hanya menjalankan website beserta jadwal sinkronisasinya. Database tetap di luar, sesuai `DB_*` di `.env`.
+Docker menjalankan website beserta jadwal sinkronisasinya, dan sekaligus mem-build aset. Server cukup punya Docker; tidak perlu Node, Composer, atau `npm install`. Database tetap di luar, sesuai `DB_*` di `.env`.
 
-1. Di `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://domain-kamu`, `SESSION_SECURE_COOKIE=true`, `TRUSTED_PROXIES=127.0.0.1`, dan `DB_*`.
+1. Salin `.env.example` ke `.env`, lalu isi:
+
+   | Variabel | Isi |
+   |---|---|
+   | `APP_ENV`, `APP_DEBUG` | `production`, `false` |
+   | `APP_KEY` | Hasil `echo "base64:$(openssl rand -base64 32)"` |
+   | `APP_URL` | `https://domain-kamu` |
+   | `SESSION_SECURE_COOKIE` | `true` |
+   | `DB_*` | Database di luar Docker |
+   | `APP_CONTAINER` | Nama container, dipakai apa adanya |
+   | `APP_PORT` | Port di server, 1024 ke atas |
+   | `TRUSTED_PROXY` | IP reverse proxy, `127.0.0.1` jika di server yang sama |
+
 2. `docker compose up -d --build`
 3. `docker compose exec web php artisan user:superadmin email@kamu.com`
 4. Isi katalog pertama kali: `docker compose exec web php artisan anime:sync --pages=3`, lalu `imdb:sync` dan `episodes:sync`.
 
-Container mendengarkan di `WEB_LISTEN` (bawaan `http://127.0.0.1:8080`). Arahkan reverse proxy (Nginx/Caddy) ke alamat itu untuk HTTPS.
-Migrasi database dijalankan otomatis setiap container dimulai.
+Website hanya terbuka di `127.0.0.1:APP_PORT`. Arahkan reverse proxy (Nginx/Caddy) ke sana untuk HTTPS, dan teruskan header `Host`, `X-Forwarded-For`, dan `X-Forwarded-Proto`.
+Migrasi database dijalankan otomatis setiap container dimulai. Setelah mengambil kode baru, ulangi langkah 2; aset ikut di-build ulang.
 
 ## Pengujian
 

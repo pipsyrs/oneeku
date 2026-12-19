@@ -1,15 +1,27 @@
-# Website production saja. Database tetap di luar Docker, sesuai DB_* di .env.
+# Website production saja. Aset di-build di dalam image, database tetap di luar Docker.
+# Semua pengaturan ada di .env: APP_CONTAINER, APP_PORT, TRUSTED_PROXY, DB_*, dan lainnya.
 services:
   web:
     build: .
     image: oneeku:latest
+    container_name: ${APP_CONTAINER:?Isi APP_CONTAINER di .env}
     restart: unless-stopped
     env_file: .env
     environment:
-      SERVER_NAME: ${WEB_LISTEN:-http://127.0.0.1:8080}
+      SERVER_NAME: http://:${APP_PORT:?Isi APP_PORT di .env}
+      # Hanya bisa diakses dari server ini; reverse proxy yang menghadap internet.
+      CADDY_GLOBAL_OPTIONS: |
+        default_bind 127.0.0.1
+        admin off
       LOG_CHANNEL: stderr
     # Memakai jaringan host supaya DB_HOST di .env (termasuk 127.0.0.1) berlaku apa adanya.
     network_mode: host
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:${APP_PORT}/up"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
     read_only: true
     tmpfs:
       - /tmp
