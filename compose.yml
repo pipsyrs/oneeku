@@ -1,0 +1,26 @@
+# Website production saja. Database tetap di luar Docker, sesuai DB_* di .env.
+services:
+  web:
+    build: .
+    image: oneeku:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SERVER_NAME: ${WEB_LISTEN:-http://127.0.0.1:8080}
+      LOG_CHANNEL: stderr
+    # Memakai jaringan host supaya DB_HOST di .env (termasuk 127.0.0.1) berlaku apa adanya.
+    network_mode: host
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/bootstrap/cache:uid=82,gid=82
+      - /app/storage/framework:uid=82,gid=82
+      - /data:uid=82,gid=82
+      - /config:uid=82,gid=82
+    volumes:
+      - imdb:/app/storage/app/private
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  imdb:

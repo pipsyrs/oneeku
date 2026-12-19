@@ -1,0 +1,130 @@
+@import 'tailwindcss';
+@import '@fontsource/dela-gothic-one/latin-400.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-400.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-ext-400.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-700.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-ext-700.css';
+
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
+
+@theme {
+    --font-sans: 'Zen Kaku Gothic New', system-ui, sans-serif;
+    --font-display: 'Dela Gothic One', 'Zen Kaku Gothic New', sans-serif;
+
+    --color-mist: #e9edf8;
+    --color-paper: #ffffff;
+    --color-ink: #1c1b45;
+    --color-ink-soft: #565680;
+    --color-line: #cdd3e8;
+    --color-hydrangea: #4a4dbb;
+    --color-ramune: #8fdcd6;
+    --color-rose: #c9225d;
+    --color-imdb: #f5c518;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        @apply bg-mist font-sans text-ink antialiased;
+    }
+
+    h1,
+    h2 {
+        @apply font-display font-normal text-balance;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--color-hydrangea);
+        outline-offset: 3px;
+    }
+
+    .theater :focus-visible,
+    .on-accent :focus-visible {
+        outline-color: currentColor;
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+}
+
+@layer components {
+    .wrap {
+        @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10;
+    }
+
+    .btn {
+        @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-5 font-bold transition-colors;
+    }
+
+    .btn-primary {
+        @apply bg-rose text-white hover:bg-ink;
+    }
+
+    .btn-quiet {
+        @apply border-2 border-ink/20 hover:border-ink;
+    }
+
+    .btn-danger {
+        @apply text-rose hover:bg-rose/10;
+    }
+
+    .field {
+        @apply min-h-11 w-full rounded-lg border border-ink-soft/60 bg-paper px-3 py-2 text-ink;
+    }
+
+    .panel {
+        @apply rounded-xl bg-paper p-5 sm:p-6;
+    }
+
+    /* The eyecatch: a flat field in the title's own color, set per anime through --accent. */
+    .eyecatch {
+        background: var(--accent);
+        color: var(--on-accent);
+    }
+
+    .eyecatch .btn-primary {
+        background: var(--on-accent);
+        color: var(--accent);
+    }
+
+    .eyecatch .btn-primary.is-ink {
+        color: #fff;
+    }
+
+    .tategaki {
+        writing-mode: vertical-rl;
+        text-orientation: mixed;
+        @apply font-display leading-none select-none;
+    }
+
+    .scroller {
+        @apply flex snap-x gap-4 overflow-x-auto pb-3;
+        scrollbar-width: thin;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .eyecatch-enter {
+        animation: wipe 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    @keyframes wipe {
+        from {
+            clip-path: inset(0 100% 0 0);
+        }
+        to {
+            clip-path: inset(0);
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}
