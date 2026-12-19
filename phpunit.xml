@@ -24,6 +24,7 @@
         <env name="DB_DATABASE" value="oneeku_test" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="YOUTUBE_API_KEY" value="" force="true"/>
         <env name="SESSION_DRIVER" value="array"/>
     </php>
 </phpunit>

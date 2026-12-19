@@ -7,6 +7,7 @@ use App\Livewire\Concerns\CallsExternalServices;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Services\EpisodeImporter;
+use App\Services\SyncResult;
 use App\Services\YoutubeClient;
 use Closure;
 use Illuminate\Support\Facades\Gate;
@@ -90,10 +91,19 @@ class EpisodeManager extends Component
         ], ['number.unique' => 'Nomor episode ini sudah ada.']);
 
         $data = array_map(fn ($value) => $value === '' ? null : $value, $data);
-        $episode ? $episode->update($data) : $this->anime->episodes()->create($data);
+        $episode ??= $this->anime->episodes()->make();
+        $isNew = ! $episode->exists;
+        $episode->fill($data);
+
+        // Once edited by hand, a sync must not overwrite or delete it.
+        if ($episode->isDirty()) {
+            $episode->playlist_id = null;
+        }
+
+        $episode->save();
 
         $this->close();
-        $this->dispatch('notice', message: $episode ? 'Episode disimpan.' : 'Episode ditambahkan.');
+        $this->dispatch('notice', message: $isNew ? 'Episode ditambahkan.' : 'Episode disimpan.');
     }
 
     public function delete(string $id): void
@@ -106,25 +116,33 @@ class EpisodeManager extends Component
         $this->dispatch('notice', message: 'Episode dihapus.');
     }
 
-    /** Import a pasted playlist, or the official ones when left empty. */
+    /** Match the episodes with every playlist of this title. */
+    public function sync(EpisodeImporter $importer): void
+    {
+        Gate::authorize('sync', Episode::class);
+        $this->close();
+        $this->notify($this->external('sync', fn () => $importer->sync($this->anime)));
+    }
+
+    /** Follow one extra playlist; later syncs keep it up to date. */
     public function import(EpisodeImporter $importer): void
     {
-        Gate::authorize('create', Episode::class);
-        $this->validate(['playlist' => ['string', 'max:300']]);
-        $id = YoutubeClient::playlistId($this->playlist);
+        Gate::authorize('sync', Episode::class);
+        $this->validate(['playlist' => ['required', 'string', 'max:300']]);
 
-        if ($this->playlist !== '' && ! $id) {
+        if (! $id = YoutubeClient::playlistId($this->playlist)) {
             $this->addError('playlist', 'Tempel URL playlist YouTube yang lengkap, misalnya https://www.youtube.com/playlist?list=PL…');
 
             return;
         }
 
-        $count = $this->external('playlist', fn () => $id
-            ? $importer->importPlaylist($this->anime, $id)
-            : $importer->importOfficial($this->anime));
-
+        $this->notify($this->external('playlist', fn () => $importer->syncPlaylist($this->anime, $id)));
         $this->reset('playlist');
-        $this->dispatch('notice', message: $count ? "{$count} episode ditambahkan." : 'Tidak ada episode baru di playlist ini.');
+    }
+
+    private function notify(SyncResult $result): void
+    {
+        $this->dispatch('notice', message: $result->summary());
     }
 
     private function validSource(string $attribute, mixed $value, Closure $fail): void

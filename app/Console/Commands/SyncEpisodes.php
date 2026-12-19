@@ -5,41 +5,47 @@ namespace App\Console\Commands;
 use App\Enums\AnimeStatus;
 use App\Models\Anime;
 use App\Services\EpisodeImporter;
+use App\Services\EpisodeSyncSchedule;
+use App\Services\SyncResult;
+use App\Services\YoutubeKeyRejected;
 use Illuminate\Console\Command;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\RequestException;
 
 class SyncEpisodes extends Command
 {
-    protected $signature = 'episodes:sync {--all : Periksa ulang anime tamat yang sudah punya episode}';
+    protected $signature = 'episodes:sync {--all : Periksa juga anime tamat yang sudah punya episode} {--scheduled : Dipanggil penjadwal; hasilnya tampil di halaman Pengaturan}';
 
-    protected $description = 'Ambil episode dari playlist YouTube resmi';
+    protected $description = 'Samakan episode dengan playlist YouTube (tambah, perbarui, hapus)';
 
     public function handle(EpisodeImporter $importer): int
     {
-        $total = 0;
+        $this->option('scheduled') && EpisodeSyncSchedule::markStarted();
+        $total = new SyncResult;
 
-        // Oldest first, so a playlist shared by several seasons goes to the first one.
-        Anime::where('streaming_links', 'like', '%playlist%')
+        $animes = Anime::syncable()
             ->unless($this->option('all'), fn ($q) => $q->where(
                 fn ($q) => $q->where('status', AnimeStatus::Releasing)->orDoesntHave('episodes'),
             ))
-            ->orderBy('season_year')
-            ->orderBy('anilist_id')
-            ->get()
-            ->each(function (Anime $anime) use ($importer, &$total) {
-                try {
-                    if ($count = $importer->importOfficial($anime)) {
-                        $this->components->twoColumnDetail($anime->title, "{$count} episode");
-                        $total += $count;
-                    }
-                } catch (RequestException|ConnectionException $e) {
-                    // Deleted or private playlists are common; keep going.
-                    $this->components->warn("{$anime->title}: playlist tidak bisa dibaca.");
-                }
-            });
+            ->get();
 
-        $this->components->info("{$total} episode ditambahkan.");
+        foreach ($animes as $anime) {
+            try {
+                $result = $importer->sync($anime);
+            } catch (YoutubeKeyRejected $e) {
+                $this->components->error($e->getMessage());
+                $this->option('scheduled') && EpisodeSyncSchedule::markFinished($e->getMessage(), ok: false);
+
+                return self::FAILURE;
+            }
+
+            if ($result->hasChanges() || $result->failed) {
+                $this->components->twoColumnDetail($anime->title, $result->summary());
+            }
+
+            $total = $total->merge($result);
+        }
+
+        $this->components->info($total->summary());
+        $this->option('scheduled') && EpisodeSyncSchedule::markFinished($total->summary(), ok: true);
 
         return self::SUCCESS;
     }

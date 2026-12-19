@@ -9,6 +9,10 @@
     </dl>
     <p class="mt-3 text-ink-soft">{{ $lastSync ? 'Katalog terakhir diperbarui '.$lastSync->diffForHumans().'.' : 'Katalog belum pernah disinkronkan.' }}</p>
 
+    @can('sync', App\Models\Episode::class)
+        <livewire:dash.sync-episodes />
+    @endcan
+
     <div class="mt-10 grid gap-8 xl:grid-cols-2">
         <section class="panel">
             <h2 class="text-xl">Sedang tayang, belum ada episode</h2>

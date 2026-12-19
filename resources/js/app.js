@@ -18,18 +18,85 @@ const write = (key, value) => {
     }
 };
 
-// Hero: pick one of the featured titles.
-document.querySelectorAll('[data-hero]').forEach((hero) => {
-    const slides = hero.querySelectorAll('[data-slide]');
-    const picks = hero.querySelectorAll('[data-pick]');
+// Home hero: slides change on their own, with the pick's progress bar as the timer.
+const hero = document.querySelector('[data-hero]');
+if (hero) {
+    const topbar = document.querySelector('[data-overlay]');
+    const slides = [...hero.querySelectorAll('[data-slide]')];
+    const picks = [...hero.querySelectorAll('[data-pick]')];
+    const toggle = hero.querySelector('[data-autoplay]');
+    const canMove = window.matchMedia('(prefers-reduced-motion: no-preference)').matches && slides.length > 1;
+    let current = 0;
 
-    picks.forEach((pick, index) => {
-        pick.addEventListener('click', () => {
-            slides.forEach((slide, i) => (slide.hidden = i !== index));
-            picks.forEach((other, i) => other.setAttribute('aria-pressed', String(i === index)));
+    const tint = () => {
+        topbar.style.setProperty('--accent', slides[current].dataset.accent);
+        topbar.style.setProperty('--on-accent', slides[current].dataset.onAccent);
+    };
+
+    const loadImages = () => {
+        hero.querySelectorAll('source[data-srcset]').forEach((source) => {
+            source.srcset = source.dataset.srcset;
+            source.removeAttribute('data-srcset');
         });
+        hero.querySelectorAll('img[data-src]').forEach((image) => {
+            image.src = image.dataset.src;
+            image.removeAttribute('data-src');
+        });
+    };
+    document.readyState === 'complete' ? loadImages() : window.addEventListener('load', loadImages, { once: true });
+
+    const show = (index) => {
+        if (index === current) return;
+        loadImages();
+        slides.forEach((slide, i) => {
+            slide.toggleAttribute('data-leaving', i === current);
+            slide.toggleAttribute('data-active', i === index);
+            slide.toggleAttribute('data-entering', i === index);
+            slide.inert = i !== index;
+        });
+        picks.forEach((pick, i) => pick.setAttribute('aria-pressed', String(i === index)));
+        current = index;
+        tint();
+    };
+
+    const setPlaying = (playing) => {
+        hero.toggleAttribute('data-playing', playing);
+        toggle.setAttribute('aria-label', playing ? 'Jeda pergantian otomatis' : 'Putar pergantian otomatis');
+        toggle.querySelector('[data-icon=pause]').toggleAttribute('hidden', !playing);
+        toggle.querySelector('[data-icon=play]').toggleAttribute('hidden', playing);
+    };
+
+    picks.forEach((pick, index) => pick.addEventListener('click', () => show(index)));
+    hero.addEventListener('animationend', (event) => {
+        if (event.target.matches('[data-progress]')) show((current + 1) % slides.length);
     });
-});
+
+    // Wait while someone is choosing, tabbing through, or looking further down the page.
+    const waiting = { hover: false, focus: false, away: false };
+    const wait = (reason, value) => {
+        waiting[reason] = value;
+        hero.toggleAttribute('data-waiting', Object.values(waiting).some(Boolean));
+    };
+    // Only over the controls: the hero fills the screen, so the pointer is nearly always inside it.
+    const controls = picks[0].closest('ul');
+    controls.addEventListener('pointerenter', (event) => wait('hover', event.pointerType === 'mouse'));
+    controls.addEventListener('pointerleave', () => wait('hover', false));
+    hero.addEventListener('focusin', (event) => wait('focus', event.target.matches(':focus-visible')));
+    hero.addEventListener('focusout', () => wait('focus', false));
+
+    const onScroll = () => {
+        const pastHero = hero.getBoundingClientRect().bottom <= topbar.offsetHeight;
+        topbar.dataset.state = pastHero ? 'solid' : window.scrollY > 8 ? 'tinted' : 'clear';
+        wait('away', pastHero);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    toggle.addEventListener('click', () => setPlaying(!hero.hasAttribute('data-playing')));
+    toggle.hidden = !canMove;
+    setPlaying(canMove);
+    tint();
+    onScroll();
+}
 
 // Livewire components report success through a browser event.
 const notice = document.querySelector('[data-notice]');
@@ -89,4 +156,24 @@ document.querySelectorAll('[data-shelf]').forEach((shelf) => {
     shelf.hidden = items.length === 0 && !shelf.querySelector('[data-empty]');
     const empty = shelf.querySelector('[data-empty]');
     if (empty) empty.hidden = items.length > 0;
+});
+
+// Settings: start from the visitor's own timezone, and offer it when another one is saved.
+document.addEventListener('livewire:initialized', () => {
+    const select = document.querySelector('[data-timezone]');
+    const button = document.querySelector('[data-use-timezone]');
+    const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!select || !local) return;
+
+    const refresh = () => (button.hidden = select.value === local);
+    const useLocal = () => {
+        if (![...select.options].some((option) => option.value === local)) select.add(new Option(local, local));
+        select.value = local;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    button.textContent = `Pakai zona waktu perangkat ini (${local.replaceAll('_', ' ')})`;
+    button.addEventListener('click', useLocal);
+    select.addEventListener('change', refresh);
+    select.value ? refresh() : useLocal();
 });

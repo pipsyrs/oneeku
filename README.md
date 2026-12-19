@@ -25,13 +25,12 @@ npm install
 cp .env.example .env            # lalu isi DB_*
 php artisan key:generate
 php artisan migrate --seed      # akun + katalog, password tampil di terminal
-composer run dev                # Laravel dan Vite sekaligus
+composer run dev                # Laravel, Vite, dan penjadwal sekaligus
 ```
 
 Seeder membuat `superadmin@oneeku.test` dan `admin@oneeku.test`. Passwordnya acak, atau diambil dari `SEED_PASSWORD` di `.env`.
 
-`composer run dev` (sama dengan `npm run dev`) memakai `concurrently`. Tekan Ctrl+C sekali untuk menghentikan keduanya.
-Untuk pembaruan otomatis di lokal, jalankan `php artisan schedule:work`.
+`composer run dev` (sama dengan `npm run dev`) memakai `concurrently`. Tekan Ctrl+C sekali untuk menghentikan semuanya.
 
 ## Dashboard
 
@@ -42,7 +41,18 @@ Alamatnya `/oneeku-dash`. Semua role memakai komponen Livewire dan halaman yang 
 | Tambah dan edit anime | Ya | Ya |
 | Hapus anime | Tidak | Ya |
 | Kelola episode | Ya | Ya |
+| Sinkronkan episode | Ya | Ya |
+| Pengaturan jadwal otomatis | Tidak | Ya |
 | Kelola pengguna | Tidak | Ya |
+
+### Sinkronisasi episode
+
+Tombol **Sinkronkan semua episode** ada di Ringkasan, dan **Sinkronkan episode** di halaman tiap anime. Keduanya menambah, memperbarui, dan menghapus episode sesuai playlist YouTube.
+
+- Episode manual, atau yang pernah diedit di dashboard, tidak diubah.
+- Penghapusan hanya terjadi jika isi playlist terbaca lengkap. Tanpa `YOUTUBE_API_KEY`, playlist berisi 15 video atau lebih tidak pernah memicu penghapusan.
+- Jadwal otomatisnya diatur superadmin di **Pengaturan**: dari setiap jam sampai setiap minggu, dengan jam dan zona waktu sendiri.
+- Versi terminalnya: `php artisan episodes:sync --all`.
 
 Role baru: tambahkan case di `app/Enums/Role.php`, lalu atur haknya di policy.
 

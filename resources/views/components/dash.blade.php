@@ -4,6 +4,7 @@
         'dash.home' => ['Ringkasan', 'dash.home'],
         'dash.anime.index' => ['Anime', 'dash.anime.*', App\Models\Anime::class],
         'dash.users.index' => ['Pengguna', 'dash.users.*', App\Models\User::class],
+        'dash.settings' => ['Pengaturan', 'dash.settings', App\Models\Setting::class],
         'dash.profile' => ['Profil saya', 'dash.profile'],
     ], fn ($item) => ! isset($item[2]) || auth()->user()->can('viewAny', $item[2]));
 @endphp

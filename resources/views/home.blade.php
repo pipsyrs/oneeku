@@ -1,4 +1,4 @@
-<x-layout japanese :canonical="route('home')" :image="$heroes->first()?->banner_url">
+<x-layout japanese :overlay="$heroes->first()?->onAccent()" :canonical="route('home')" :image="$heroes->first()?->banner_url">
     <h1 class="sr-only">{{ config('app.name') }}, streaming anime dari kanal resmi</h1>
 
     @if ($heroes->isEmpty())
@@ -7,45 +7,49 @@
             <p class="mt-3 max-w-prose">Jalankan <code>php artisan anime:sync</code> di server untuk mengisi daftar anime.</p>
         </div>
     @else
-        <section data-hero aria-label="Pilihan utama">
+        <section data-hero aria-label="Pilihan utama" aria-roledescription="karusel" class="hero">
             @foreach ($heroes as $hero)
-                <article data-slide @if (! $loop->first) hidden @endif class="eyecatch eyecatch-enter on-accent relative overflow-hidden"
-                         style="--accent: {{ $hero->accent() }}; --on-accent: {{ $hero->onAccent() }}">
-                    <div class="wrap grid grid-cols-[1fr_auto] items-end gap-x-6 gap-y-6 pt-4 lg:min-h-[30rem] lg:pt-8 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:gap-x-10">
-                        <div class="col-span-2 self-center pb-8 lg:col-span-1 lg:pb-10">
-                            <h2 class="line-clamp-3 text-4xl leading-[1.1] sm:text-5xl xl:text-6xl">{{ $hero->title_english ?? $hero->title }}</h2>
-                            <p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 font-bold">
+                <article data-slide data-on-accent="{{ $hero->onAccent() }}" data-accent="{{ $hero->accent() }}" @if ($loop->first) data-active @else inert @endif
+                         class="hero-slide eyecatch on-accent" style="--accent: {{ $hero->accent() }}; --on-accent: {{ $hero->onAccent() }}">
+                    <div class="wrap grid h-full grid-cols-[minmax(0,1fr)] content-center items-center gap-x-10 gap-y-6 pt-28 pb-32 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:pb-32">
+                        <div>
+                            <h2 class="line-clamp-3 text-4xl leading-[1.1] sm:text-5xl lg:text-6xl xl:text-7xl">{{ $hero->title_english ?? $hero->title }}</h2>
+                            <p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 font-bold lg:mt-6">
                                 <x-imdb :rating="$hero->imdb_rating" class="text-base" />
                                 <span>{{ $hero->genres->take(3)->pluck('name')->join(', ') }}</span>
                             </p>
-                            <p class="mt-4 line-clamp-3 max-w-xl leading-relaxed">{{ $hero->synopsis }}</p>
-                            <div class="mt-6 flex flex-wrap gap-3">
-                                <a href="{{ route('anime.show', $hero) }}" @class(['btn btn-primary', 'is-ink' => $hero->onAccent() !== '#ffffff'])>{{ $hero->episodes_count ? 'Pilih episode' : 'Lihat detail' }}</a>
-                            </div>
+                            <p class="hero-synopsis mt-4 line-clamp-3 max-w-xl leading-relaxed lg:text-lg">{{ $hero->synopsis }}</p>
+                            <a href="{{ route('anime.show', $hero) }}" @class(['btn btn-primary mt-6', 'is-ink' => $hero->onAccent() !== '#ffffff'])>{{ $hero->episodes_count ? 'Pilih episode' : 'Lihat detail' }}<span class="sr-only"> {{ $hero->title }}</span></a>
                         </div>
+                        {{-- Later slides load after the page, so they do not compete with the first one. --}}
                         <picture class="contents">
-                            <source media="(min-width: 64rem)" srcset="{{ $hero->cover_url }}">
-                            <img src="{{ $hero->banner_url ?? $hero->cover_url }}" alt="Poster {{ $hero->title }}" width="460" height="650" @if ($loop->first) fetchpriority="high" @else loading="lazy" @endif
-                                 class="order-first col-span-2 h-48 w-full rounded-lg object-cover sm:h-64 lg:order-none lg:col-span-1 lg:h-[27rem] lg:w-auto lg:self-end lg:rounded-b-none">
+                            <source class="hidden" media="(min-width: 64rem)" {{ $loop->first ? 'srcset' : 'data-srcset' }}="{{ $hero->cover_url }}">
+                            <img {{ $loop->first ? 'src' : 'data-src' }}="{{ $hero->banner_url ?? $hero->cover_url }}" alt="Poster {{ $hero->title }}" width="460" height="650" @if ($loop->first) fetchpriority="high" @endif
+                                 class="order-first h-[26svh] w-full rounded-lg object-cover lg:order-none lg:h-[min(64svh,44rem)] lg:w-auto">
                         </picture>
-                        @if ($hero->title_native)
-                            <p lang="ja" aria-hidden="true" class="tategaki hidden max-h-[27rem] self-start overflow-hidden text-5xl lg:block xl:text-6xl">{{ Str::limit($hero->title_native, 14, '') }}</p>
-                        @endif
+                        <x-tategaki :title="$hero->title_native" height="62svh" aria-hidden="true" />
                     </div>
                 </article>
             @endforeach
 
-            <ul class="wrap mt-4 grid grid-cols-5 gap-2 sm:gap-4">
-                @foreach ($heroes as $hero)
-                    <li>
-                        <button type="button" data-pick aria-pressed="{{ $loop->first ? 'true' : 'false' }}"
-                                class="flex w-full cursor-pointer items-center gap-3 rounded-lg border-2 border-transparent bg-paper p-1.5 text-left hover:border-line aria-pressed:border-ink">
-                            <img src="{{ $hero->cover_url }}" alt="" width="48" height="64" class="aspect-[3/4] w-full rounded object-cover sm:w-12">
-                            <span class="sr-only leading-tight font-bold md:not-sr-only md:line-clamp-2 md:text-sm">{{ $hero->title }}</span>
-                        </button>
-                    </li>
-                @endforeach
-            </ul>
+            <div class="hero-controls">
+                <div class="wrap flex items-center gap-2 pb-5 sm:gap-3">
+                    <ul class="grid min-w-0 flex-1 grid-cols-5 gap-2 sm:gap-3">
+                        @foreach ($heroes as $hero)
+                            <li>
+                                <button type="button" data-pick aria-pressed="{{ $loop->first ? 'true' : 'false' }}" class="hero-pick group">
+                                    <img src="{{ $hero->cover_url }}" alt="" width="48" height="64" loading="lazy" fetchpriority="low" class="aspect-[3/4] w-full rounded object-cover sm:w-11">
+                                    <span class="sr-only leading-tight font-bold md:not-sr-only md:line-clamp-2 md:text-sm">{{ $hero->title }}</span>
+                                    <span data-progress class="hero-progress"></span>
+                                </button>
+                            </li>
+                        @endforeach
+                    </ul>
+                    <button type="button" data-autoplay hidden aria-label="Jeda pergantian otomatis" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-paper text-ink">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="size-5"><path data-icon="pause" d="M6 5h4v14H6zM14 5h4v14h-4z"/><path data-icon="play" hidden d="M8 5l11 7-11 7z"/></svg>
+                    </button>
+                </div>
+            </div>
         </section>
     @endif
 

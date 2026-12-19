@@ -9,6 +9,9 @@ class YoutubeClient
 {
     private const MAX_PAGES = 20;
 
+    /** The public feed never lists more than this. */
+    private const FEED_LIMIT = 15;
+
     /** Accepts a bare id or any usual YouTube URL. */
     public static function videoId(?string $input): ?string
     {
@@ -24,7 +27,10 @@ class YoutubeClient
         return preg_match($pattern, trim($input ?? ''), $match) ? $match[1] : null;
     }
 
-    /** @return list<array{id: string, title: string, channel_id: string, channel: string}> */
+    /**
+     * @return array{videos: list<array{id: string, title: string, channel_id: string, channel: string}>, complete: bool}
+     *                                                                                                                    complete is false when the playlist may hold more videos than returned
+     */
     public function playlist(string $playlistId): array
     {
         return config('oneeku.youtube.key') ? $this->fromApi($playlistId) : $this->fromFeed($playlistId);
@@ -40,7 +46,7 @@ class YoutubeClient
         try {
             $feed = new \SimpleXMLElement($body, LIBXML_NONET);
         } catch (Throwable) {
-            return [];
+            return ['videos' => [], 'complete' => false];
         }
 
         $videos = [];
@@ -55,9 +61,10 @@ class YoutubeClient
             ];
         }
 
-        return $videos;
+        return ['videos' => $videos, 'complete' => count($videos) < self::FEED_LIMIT];
     }
 
+    /** @throws YoutubeKeyRejected */
     private function fromApi(string $playlistId): array
     {
         $videos = [];
@@ -65,23 +72,36 @@ class YoutubeClient
 
         for ($page = 0; $page < self::MAX_PAGES; $page++) {
             // The key goes in a header so it never ends up in logged URLs.
-            $data = Http::timeout(20)
+            $response = Http::timeout(20)
                 ->withHeaders(['X-Goog-Api-Key' => config('oneeku.youtube.key')])
                 ->get('https://www.googleapis.com/youtube/v3/playlistItems', array_filter([
                     'part' => 'snippet',
                     'maxResults' => 50,
                     'playlistId' => $playlistId,
                     'pageToken' => $token,
-                ]))
-                ->throw()
-                ->json();
+                ]));
+
+            $reason = $response->json('error.errors.0.reason');
+
+            // A private playlist is also a 403, but only concerns that playlist.
+            if (in_array($response->status(), [400, 403], true) && $reason !== 'playlistItemsNotAccessible') {
+                throw new YoutubeKeyRejected($reason ?? (string) $response->status());
+            }
+
+            $data = $response->throw()->json();
 
             foreach ($data['items'] ?? [] as $item) {
                 $snippet = $item['snippet'];
+
+                // Deleted and private videos stay listed, but without an owner.
+                if (empty($snippet['videoOwnerChannelId'])) {
+                    continue;
+                }
+
                 $videos[] = [
                     'id' => $snippet['resourceId']['videoId'],
                     'title' => $snippet['title'],
-                    'channel_id' => $snippet['videoOwnerChannelId'] ?? '',
+                    'channel_id' => $snippet['videoOwnerChannelId'],
                     'channel' => $snippet['videoOwnerChannelTitle'] ?? '',
                 ];
             }
@@ -91,6 +111,6 @@ class YoutubeClient
             }
         }
 
-        return $videos;
+        return ['videos' => $videos, 'complete' => $token === null];
     }
 }

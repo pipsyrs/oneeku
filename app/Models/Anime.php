@@ -94,6 +94,18 @@ class Anime extends Model
             ->orderBy('id');
     }
 
+    /** Titles with a playlist to follow, oldest first so a playlist shared by several seasons goes to the first one. */
+    #[Scope]
+    protected function syncable(Builder $query): void
+    {
+        $query
+            ->where(fn (Builder $q) => $q
+                ->where('streaming_links', 'like', '%playlist%')
+                ->orWhereHas('episodes', fn ($episodes) => $episodes->whereNotNull('playlist_id')))
+            ->orderBy('season_year')
+            ->orderBy('anilist_id');
+    }
+
     public function accent(): string
     {
         return $this->color ?? '#5457c8';

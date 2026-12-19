@@ -52,7 +52,7 @@ class DashboardTest extends TestCase
     {
         $anime = Anime::factory()->create();
 
-        foreach (['', '/anime', '/anime/tambah', "/anime/{$anime->id}", '/pengguna', '/profil'] as $path) {
+        foreach (['', '/anime', '/anime/tambah', "/anime/{$anime->id}", '/pengguna', '/pengaturan', '/profil'] as $path) {
             $this->get("/oneeku-dash{$path}")->assertRedirect('/oneeku-dash/masuk');
         }
     }

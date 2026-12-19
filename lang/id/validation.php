@@ -12,6 +12,8 @@ return [
     'current_password' => 'Password saat ini salah.',
     'enum' => 'Pilihan :attribute tidak tersedia.',
     'in' => 'Pilihan :attribute tidak tersedia.',
+    'timezone' => 'Zona waktu tidak dikenal.',
+    'date_format' => 'Format :attribute tidak benar.',
     'regex' => 'Format :attribute tidak benar.',
     'between' => [
         'numeric' => ':Attribute harus antara :min dan :max.',
@@ -32,6 +34,10 @@ return [
         'credit' => 'pemilik video',
         'synopsis' => 'sinopsis',
         'imdb_id' => 'ID IMDb',
+        'every_hours' => 'jarak waktu',
+        'time' => 'jam',
+        'weekday' => 'hari',
+        'timezone' => 'zona waktu',
         'q' => 'kata kunci',
     ],
 ];

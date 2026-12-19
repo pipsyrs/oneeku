@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Concerns;
 
+use App\Services\YoutubeKeyRejected;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\RateLimiter;
@@ -33,6 +35,10 @@ trait CallsExternalServices
             report($e);
 
             throw ValidationException::withMessages([$field => 'Layanan sumber data tidak merespons. Coba lagi sebentar.']);
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages([$field => 'Anime ini sedang disinkronkan. Coba lagi sebentar.']);
+        } catch (YoutubeKeyRejected $e) {
+            throw ValidationException::withMessages([$field => $e->getMessage()]);
         }
     }
 }

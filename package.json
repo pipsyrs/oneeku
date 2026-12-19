@@ -5,7 +5,7 @@
     "scripts": {
         "build": "vite build",
         "vite": "vite",
-        "dev": "concurrently --kill-others --names laravel,vite --prefix-colors blue,magenta \"php artisan serve\" \"npm run vite\""
+        "dev": "concurrently --kill-others --names laravel,vite,jadwal --prefix-colors blue,magenta,green \"php artisan serve\" \"npm run vite\" \"php artisan schedule:work\""
     },
     "devDependencies": {
         "@fontsource/dela-gothic-one": "^5.3.1",

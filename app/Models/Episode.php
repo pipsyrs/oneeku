@@ -14,7 +14,7 @@ class Episode extends Model
     /** @use HasFactory<EpisodeFactory> */
     use HasFactory, HasUuids;
 
-    protected $fillable = ['number', 'title', 'provider', 'source', 'credit'];
+    protected $fillable = ['number', 'title', 'provider', 'source', 'credit', 'playlist_id'];
 
     protected function casts(): array
     {

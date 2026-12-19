@@ -12,6 +12,12 @@ class EpisodePolicy
         return true;
     }
 
+    /** Adds, updates and deletes episodes to match their playlists. */
+    public function sync(User $user): bool
+    {
+        return true;
+    }
+
     public function update(User $user, Episode $episode): bool
     {
         return true;

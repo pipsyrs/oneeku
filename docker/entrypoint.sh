@@ -15,6 +15,6 @@ php artisan optimize
 php artisan migrate --force
 
 # Catalog, episode and rating syncs; a failed run never takes the website down.
-(while true; do php artisan schedule:run --no-interaction || true; sleep 60; done) &
+(while true; do php artisan schedule:work --no-interaction || true; sleep 5; done) &
 
 exec "$@"

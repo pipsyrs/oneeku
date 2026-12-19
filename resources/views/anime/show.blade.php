@@ -50,9 +50,7 @@
                     <button type="button" hidden data-save="{{ json_encode($saved) }}" class="btn border-2 border-current">Simpan ke Daftarku</button>
                 </div>
             </div>
-            @if ($anime->title_native)
-                <p lang="ja" class="tategaki hidden max-h-96 self-start overflow-hidden text-4xl lg:block xl:text-5xl">{{ Str::limit($anime->title_native, 16, '') }}</p>
-            @endif
+            <x-tategaki :title="$anime->title_native" height="23rem" class="self-start" />
         </div>
     </div>
 

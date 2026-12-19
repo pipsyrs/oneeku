@@ -33,6 +33,7 @@ Route::prefix('oneeku-dash')->name('dash.')->group(function () {
         Route::get('anime/tambah', Panel\AddAnime::class)->name('anime.create');
         Route::get('anime/{anime}', Panel\EditAnime::class)->whereUuid('anime')->name('anime.edit');
         Route::get('pengguna', Panel\UserManager::class)->name('users.index');
+        Route::get('pengaturan', Panel\EditSettings::class)->name('settings');
         Route::get('profil', Panel\EditProfile::class)->name('profile');
     });
 });
