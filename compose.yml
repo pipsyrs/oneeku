@@ -3,7 +3,7 @@
 services:
   web:
     build: .
-    image: oneeku:latest
+    image: ${APP_CONTAINER:-oneeku:latest}
     container_name: ${APP_CONTAINER:?Isi APP_CONTAINER di .env}
     restart: unless-stopped
     env_file: .env
@@ -23,16 +23,13 @@ services:
       start_period: 60s
       start_interval: 2s
     read_only: true
+    # Hanya berkas sementara di memori; semua data tersimpan di database.
     tmpfs:
       - /tmp
       - /app/bootstrap/cache:uid=82,gid=82
       - /app/storage/framework:uid=82,gid=82
+      - /app/storage/app/private:uid=82,gid=82
       - /data:uid=82,gid=82
       - /config:uid=82,gid=82
-    volumes:
-      - imdb:/app/storage/app/private
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-
-volumes:
-  imdb:
